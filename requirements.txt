@@ -1,0 +1,18 @@
+# Python dependencies for the router-evals harnesses.
+#   pip install -r requirements.txt      (or:  uv pip install -r requirements.txt)
+#
+# The translation layer in adapters/ is PURE STDLIB — it and its tests need nothing here.
+# These packages are only for actually running the evals.
+#
+# Two prerequisites are NOT pip-installable and must be set up separately:
+#   - the `claude` CLI    (npm:  npm install -g @anthropic-ai/claude-code)
+#   - Docker + Compose v2 (terminal-bench runs one container per task; the SWE-bench
+#                          grader builds/runs per-instance test images)
+
+# terminal-bench suite: the `tb` CLI + the OpenRouter proxy's HTTP client
+terminal-bench
+requests
+
+# SWE-bench Multilingual suite: dataset loading + the official grader
+datasets
+swebench

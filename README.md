@@ -40,9 +40,11 @@ translation layer lives in [`adapters/`](adapters/) (pure stdlib).
 - **Docker** + the Compose v2 plugin (`docker compose`) — terminal-bench runs one container
   per task; the SWE-bench grader builds/runs per-instance test images.
 - **Python 3.12** (recommended via [`uv`](https://github.com/astral-sh/uv)).
-- The **`terminal-bench`** pip package (provides the `tb` CLI) for the terminal-bench suite;
-  **`datasets`** + **`swebench`** for the SWE-bench Multilingual suite.
-- The **`claude`** CLI on `PATH` (the agent harness; headless `claude -p`).
+- **Python deps:** `pip install -r requirements.txt` (or `uv pip install -r requirements.txt`)
+  — installs `terminal-bench` (the `tb` CLI), `requests`, `datasets`, and `swebench`. The
+  `adapters/` translation layer and its tests are pure stdlib and need none of these.
+- The **`claude`** CLI on `PATH` (the agent harness; headless `claude -p`) — `npm install -g
+  @anthropic-ai/claude-code`.
 - **`OPENROUTER_API_KEY`** (`sk-or-...`) for the OpenRouter Auto legs.
 - The baseline models are **not hardcoded** — set `BASELINE_SONNET_MODEL` / `BASELINE_OPUS_MODEL`
   (and the harness `--model` flags) to whatever provider/models you have access to. The Sonnet
