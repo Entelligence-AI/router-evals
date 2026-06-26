@@ -1,0 +1,18 @@
+# Claude Code install for the proxied agent — fast path when the base image was pre-baked
+# (prebake_claude_code.sh). This script is SOURCED by the harness, so it must NOT call `exit`
+# (that would kill the agent's shell) and must NOT `set -e`. Plain if/else only.
+#
+# If `claude` is already on PATH (pre-baked image), do nothing — saves ~2-3 min per task.
+# Otherwise fall back to the normal nvm + npm install so un-baked bases still work.
+
+if command -v claude >/dev/null 2>&1; then
+  echo "[cc-install] claude already present ($(command -v claude)) — skipping install"
+else
+  echo "[cc-install] claude not found — installing (fallback)"
+  apt-get update
+  apt-get install -y curl
+  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | bash
+  . "$HOME/.nvm/nvm.sh"
+  nvm install 22
+  npm install -g @anthropic-ai/claude-code@{{ version }}
+fi
