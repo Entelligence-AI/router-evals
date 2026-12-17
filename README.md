@@ -1,11 +1,33 @@
 # router-evals
 
-Eval harnesses for benchmarking **OpenRouter Auto** and **our internal router** on agentic
-coding tasks, with **Claude Code as the fixed harness**. Every leg drives the *same* agent
-(real Claude Code, headless) over the *same* tasks; only the LLM endpoint changes — bare
-Anthropic/Bedrock, OpenRouter Auto (via a translating proxy), or our router gateway — so the
-resolution rate, cost, and model-distribution numbers are directly comparable. The headline
-question: **does a router match top-model quality at materially lower cost?**
+How much does each solved coding task cost? This repo compares model routing choices
+on Terminal-Bench and SWE-bench Multilingual. Count provider spend on failed attempts
+too, and report the number of tasks solved alongside the cost per solve.
+
+**Match the agent and task IDs before comparing endpoints.** The Terminal-Bench
+router and Bedrock baseline scripts both use Terminus on the same ten tasks.
+The OpenRouter scripts let you choose Terminus or Claude Code on a local dataset.
+A different agent or task set can change the result even when the model stays the same.
+
+## Start with an offline check
+
+From the repository root, run the translation tests with Python 3.12. They use the
+standard library and need no API keys, Docker or model calls.
+
+```bash
+python -m unittest adapters.test_openai_translate
+```
+
+After installing the Python dependencies below, run `tb run --help` in the
+same environment. This checks that the Terminal-Bench CLI loads without starting
+an evaluation. On macOS with `terminal-bench==0.2.18`, this check passed on
+Python 3.12.13. On Python 3.14.5 the install succeeded but the CLI raised
+`TypeError: 'function' object is not subscriptable`. If you hit that error,
+create a fresh Python 3.12 environment and reinstall the requirements there.
+
+For a task preview, follow the
+[SWE-bench Multilingual dry run](swe-bench-multilingual/README.md#run). It downloads
+the dataset on first use and prints the planned tasks without calling an agent.
 
 ## Datasets / eval suites
 
@@ -17,10 +39,10 @@ question: **does a router match top-model quality at materially lower cost?**
 (A Python-only SWE-bench **Verified** 3-way also exists in the source repo; this export carries
 the multilingual variant, which shares the same agent runner / grader / report code.)
 
-## Architecture
+## Claude Code request flow
 
 ```
-Claude Code harness (claude -p, headless)   ← the FIXED agent, identical across legs
+Claude Code harness (claude -p, headless)
         │  speaks the Anthropic Messages API
         ▼
    one of:
@@ -43,16 +65,13 @@ translation layer lives in [`adapters/`](adapters/) (pure stdlib).
 - **Python deps:** `pip install -r requirements.txt` (or `uv pip install -r requirements.txt`)
   — installs `terminal-bench` (the `tb` CLI), `requests`, `datasets`, and `swebench`. The
   `adapters/` translation layer and its tests are pure stdlib and need none of these.
-- The **`claude`** CLI on `PATH` (the agent harness; headless `claude -p`) — `npm install -g
-  @anthropic-ai/claude-code`.
-- **`OPENROUTER_API_KEY`** (`sk-or-...`) for the OpenRouter Auto legs.
-- The baseline models are **not hardcoded** — set `BASELINE_SONNET_MODEL` / `BASELINE_OPUS_MODEL`
-  (and the harness `--model` flags) to whatever provider/models you have access to. The Sonnet
-  baseline defaults to a public id; supply the Opus (ceiling) baseline yourself. Only the model
-  id changes; the harness is identical across providers. **Note the id format is
-  provider-specific:** the defaults use AWS Bedrock inference-profile ids
-  (`us.anthropic.claude-sonnet-4-6`); on Anthropic-direct it's `claude-sonnet-4-6`, on
-  OpenRouter `anthropic/claude-sonnet-4-6`, etc. — write the model the way your provider expects.
+- SWE-bench Multilingual runs the `claude` CLI on the host. The Terminal-Bench
+  Claude Code agent runs it inside each task container. See the
+  [Terminal-Bench script guide](terminal-bench/README.md#choose-an-agent).
+- **`OPENROUTER_API_KEY`** for the OpenRouter Auto runs.
+- For the Bedrock baselines, check `BASELINE_SONNET_MODEL` and set `BASELINE_OPUS_MODEL`.
+  The Sonnet default uses the Bedrock inference profile `us.anthropic.claude-sonnet-4-6`.
+  Model IDs vary by provider. Check the format before changing endpoints.
 - For **router** legs only: a running router gateway + its auth token (`ROUTER_EVAL_TOKEN`), and
   (to switch tiers) a `ROUTER_SET_TIER_CMD`. These legs are not self-contained — see the
   per-folder READMEs.
