@@ -18,7 +18,14 @@ standard library and need no API keys, Docker or model calls.
 python -m unittest adapters.test_openai_translate
 ```
 
-For a task preview, install the Python dependencies below and follow the
+After installing the Python dependencies below, run `tb run --help` in the
+same environment. This checks that the Terminal-Bench CLI loads without starting
+an evaluation. On macOS with `terminal-bench==0.2.18`, this check passed on
+Python 3.12.13. On Python 3.14.5 the install succeeded but the CLI raised
+`TypeError: 'function' object is not subscriptable`. If you hit that error,
+create a fresh Python 3.12 environment and reinstall the requirements there.
+
+For a task preview, follow the
 [SWE-bench Multilingual dry run](swe-bench-multilingual/README.md#run). It downloads
 the dataset on first use and prints the planned tasks without calling an agent.
 
