@@ -2,15 +2,29 @@
 
 [Terminal-Bench](https://www.tbench.ai/) is a Docker-per-task agentic benchmark: each task
 ships a container + a setup script + a verifier. An agent is dropped into the container, works
-the task, and the task's own tests grade it pass/fail. We run the **real Claude Code** harness
-(`claude -p` inside each container) so the only variable across legs is the LLM endpoint.
+the task, and the task's own tests grade it pass/fail.
+
+## Choose an agent
+
+| Script | Agent | Task selection |
+|---|---|---|
+| [run_tbench.sh](run_tbench.sh) | Terminus | Ten pinned core tasks, router tiers |
+| [run_tbench_baselines.sh](run_tbench_baselines.sh) | Terminus | Same ten core tasks, Bedrock baselines |
+| [run_tbench_or_terminus.sh](run_tbench_or_terminus.sh) | Terminus | Local dataset, OpenRouter Auto |
+| [run_tbench_openrouter_cc.sh](run_tbench_openrouter_cc.sh) | Claude Code | Local dataset, OpenRouter Auto |
+| [run_on_aws.sh](run_on_aws.sh) | Claude Code | Selects up to 45 tasks from an existing checkout |
+
+For the two local OpenRouter scripts, set `TB_DATASET_PATH` to an existing task
+directory. The default `/tmp/tb45` is outside this repo. Installing the Python
+packages does not create it. Check the actual task IDs in each run before comparing
+scores. The AWS script skips missing task directories.
 
 ## Task sets
 
 | Set | Source | # tasks |
 |---|---|---|
 | `terminal-bench-core==0.1.1` | the published `tb` dataset (`--dataset`) | 10 (we pin a fast, self-contained subset) |
-| `original-tasks` | the broader terminal-bench task corpus (`--dataset-path`) | 45 (assembled by `run_on_aws.sh`) |
+| `original-tasks` | the broader terminal-bench task corpus (`--dataset-path`) | Up to 45 (selected by `run_on_aws.sh`) |
 
 ## Design — proxy, agent, prebake
 
@@ -38,9 +52,10 @@ the task, and the task's own tests grade it pass/fail. We run the **real Claude 
 
 ## Run — local
 
-All scripts read `OPENROUTER_API_KEY` from the environment (`export OPENROUTER_API_KEY=sk-or-...`).
-Run them **from the repo root**; each `cd`s into this folder and sets `PYTHONPATH` to the repo
-root so the proxy can import `adapters`. Override `TB` if the `tb` CLI isn't on your `PATH`.
+The two OpenRouter scripts read `OPENROUTER_API_KEY` from the environment (`export OPENROUTER_API_KEY=sk-or-...`).
+Run the local scripts **from the repo root**. The OpenRouter scripts change into this
+folder and set `PYTHONPATH` so the proxy can import `adapters`. Override `TB` if
+the `tb` CLI isn't on your `PATH`.
 
 ```bash
 export OPENROUTER_API_KEY=sk-or-...
@@ -69,13 +84,16 @@ ROUTER_EVAL_TOKEN=... ROUTER_SET_TIER_CMD='my-router-admin set-tier --tier {tier
   bash terminal-bench/run_tbench.sh
 ```
 
-## Run — AWS big-box (full 45 tasks)
+## AWS run prerequisites
 
-`run_on_aws.sh` is a self-contained 45-task OpenRouter-Auto run for a Linux EC2 box (high
-concurrency, no per-task cap, exact per-task cost via the tagged proxy). Copy this folder's
-contents **and** the repo's `adapters/` into `$HOME/eval`, then run it. It:
+`run_on_aws.sh` expects a Linux host with the evaluation environment in
+`$HOME/tbenv`, the contents of this folder and the repo's `adapters/` in
+`$HOME/eval`, and the task source in `/tmp/tb-src/original-tasks`. It runs
+concurrently without a per-task cap. It replaces the contents of `/tmp/tb45`.
 
-1. assembles the 45-task set from `terminal-bench original-tasks` into `/tmp/tb45`,
+The script performs these steps.
+
+1. copies the available tasks from its list of 45 into `/tmp/tb45`,
 2. patches each task's `docker-compose.yaml` so containers reach the host via
    `host.docker.internal:host-gateway` (Docker Desktop maps this automatically; bare Linux
    needs the explicit `extra_hosts`),
